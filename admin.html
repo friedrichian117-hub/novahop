@@ -45,6 +45,24 @@ button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;cursor:poin
 
 <section id="adminApp" class="hidden">
 <div class="panel">
+<h1>NovaShop Dashboard</h1>
+<p class="muted">Bestellungen und Produkte zentral verwalten.</p>
+<div class="grid" style="margin-top:18px;gap:12px">
+<div class="panel" style="margin:0;background:#f7f7f7"><strong>Bestellungen</strong><h2 id="ordersCount">0</h2></div>
+<div class="panel" style="margin:0;background:#f7f7f7"><strong>Offene Bestellungen</strong><h2 id="openOrdersCount">0</h2></div>
+<div class="panel" style="margin:0;background:#f7f7f7"><strong>Artikel</strong><h2 id="dashboardProductsCount">0</h2></div>
+<div class="panel" style="margin:0;background:#f7f7f7"><strong>Bestellwert gesamt</strong><h2 id="ordersRevenue">0,00 €</h2></div>
+</div>
+</div>
+
+<div class="panel">
+<h2>Bestellungen</h2>
+<p class="muted">Neue Bestellungen aus dem Checkout erscheinen hier. Status und Zahlungsstatus können angepasst werden.</p>
+<div id="ordersStatus" class="muted" role="status">Bestellungen werden geladen …</div>
+<div id="ordersList"></div>
+</div>
+
+<div class="panel">
 <h1>Produktverwaltung</h1>
 <p class="muted">Hier kannst du Produkte in der NovaShop-Firestore-Datenbank anlegen, bearbeiten und löschen. Für Produktbilder bitte eine öffentlich erreichbare Bild-URL eintragen.</p>
 <div id="adminStatus" class="muted" role="status"></div>
@@ -105,7 +123,85 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let stopProductsListener = null;
+let stopOrdersListener = null;
 let productsCache = [];
+let ordersCache = [];
+
+function money(value) {
+  return Number(value || 0).toFixed(2).replace(".", ",") + " €";
+}
+function renderOrders() {
+  const root = $("ordersList");
+  root.replaceChildren();
+  $("ordersCount").textContent = ordersCache.length;
+  $("openOrdersCount").textContent = ordersCache.filter(o => !["Versandt","Zugestellt","Storniert"].includes(o.status)).length;
+  $("dashboardProductsCount").textContent = productsCache.length;
+  $("ordersRevenue").textContent = money(ordersCache.reduce((sum,o) => sum + Number(o.total || 0), 0));
+  if (!ordersCache.length) {
+    root.textContent = "Noch keine Bestellungen vorhanden.";
+    return;
+  }
+  [...ordersCache].sort((a,b) => {
+    const at = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+    const bt = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+    return bt - at;
+  }).forEach(order => {
+    const card = document.createElement("div");
+    card.className = "panel";
+    card.style.margin = "14px 0 0";
+    const title = document.createElement("strong");
+    title.textContent = (order.orderNumber || order.id) + " · " + (order.customer?.firstName || "") + " " + (order.customer?.lastName || "");
+    const details = document.createElement("p");
+    details.className = "muted";
+    details.style.margin = "8px 0";
+    details.textContent = (order.customer?.email || "Keine E-Mail") + " · " + (order.items || []).length + " Position(en) · " + money(order.total);
+    const address = document.createElement("p");
+    address.className = "muted";
+    const c = order.customer || {};
+    address.textContent = [c.street, c.zip, c.city, c.country].filter(Boolean).join(", ");
+    const items = document.createElement("p");
+    items.className = "muted";
+    items.style.margin = "8px 0";
+    items.textContent = (order.items || []).map(x => (x.name || "Artikel") + " × " + Number(x.quantity || 1) + (x.size ? " (Größe " + x.size + ")" : "")).join(" · ");
+    const controls = document.createElement("div");
+    controls.className = "grid";
+    const statusSelect = document.createElement("select");
+    ["Neu","In Bearbeitung","Versandt","Zugestellt","Storniert"].forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = value;
+      statusSelect.append(option);
+    });
+    statusSelect.value = order.status || "Neu";
+    const paymentSelect = document.createElement("select");
+    ["Offen","Bezahlt","Erstattet"].forEach(value => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = "Zahlung: " + value;
+      paymentSelect.append(option);
+    });
+    paymentSelect.value = order.paymentStatus || "Offen";
+    const save = document.createElement("button");
+    save.className = "primary";
+    save.textContent = "Status speichern";
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      try {
+        await updateDoc(doc(db, "orders", order.id), {
+          status: statusSelect.value,
+          paymentStatus: paymentSelect.value,
+          updatedAt: serverTimestamp()
+        });
+        $("ordersStatus").textContent = "Bestellung " + (order.orderNumber || order.id) + " aktualisiert.";
+      } catch (error) {
+        $("ordersStatus").textContent = "Änderung fehlgeschlagen: " + error.message;
+      } finally { save.disabled = false; }
+    });
+    controls.append(statusSelect, paymentSelect, save);
+    card.append(title, details, address, items, controls);
+    root.append(card);
+  });
+}
 
 function status(message, isError=false) {
   $("adminStatus").textContent = message;
@@ -124,8 +220,17 @@ function showAdmin(user) {
   stopProductsListener = onSnapshot(collection(db, "products"), snapshot => {
     productsCache = snapshot.docs.map(d => ({ id:d.id, ...d.data() }));
     renderProducts();
+    renderOrders();
     status(productsCache.length + " Produkte geladen.");
   }, error => status("Fehler beim Laden: " + error.message, true));
+  if (stopOrdersListener) stopOrdersListener();
+  stopOrdersListener = onSnapshot(collection(db, "orders"), snapshot => {
+    ordersCache = snapshot.docs.map(d => ({ id:d.id, ...d.data() }));
+    renderOrders();
+    $("ordersStatus").textContent = ordersCache.length + " Bestellungen geladen.";
+  }, error => {
+    $("ordersStatus").textContent = "Bestellungen konnten nicht geladen werden: " + error.message + " (Firestore-Regeln prüfen)";
+  });
 }
 function renderProducts() {
   const root = $("productList");
@@ -272,6 +377,10 @@ onAuthStateChanged(auth, user => {
     if (stopProductsListener) {
       stopProductsListener();
       stopProductsListener = null;
+    }
+    if (stopOrdersListener) {
+      stopOrdersListener();
+      stopOrdersListener = null;
     }
     return;
   }
