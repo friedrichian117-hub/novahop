@@ -100,7 +100,7 @@ button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;cursor:poin
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAPAvSLTyHyZM7_Yo3vXpR-Q8mieZnFl4E",
@@ -187,11 +187,20 @@ function renderOrders() {
     save.addEventListener("click", async () => {
       save.disabled = true;
       try {
-        await updateDoc(doc(db, "orders", order.id), {
+        const batch = writeBatch(db);
+        batch.update(doc(db, "orders", order.id), {
           status: statusSelect.value,
           paymentStatus: paymentSelect.value,
           updatedAt: serverTimestamp()
         });
+        // Den öffentlichen, datensparsamen Tracking-Datensatz synchron halten.
+        if (order.trackingId) {
+          batch.update(doc(db, "orderTracking", order.trackingId), {
+            status: statusSelect.value,
+            updatedAt: serverTimestamp()
+          });
+        }
+        await batch.commit();
         $("ordersStatus").textContent = "Bestellung " + (order.orderNumber || order.id) + " aktualisiert.";
       } catch (error) {
         $("ordersStatus").textContent = "Änderung fehlgeschlagen: " + error.message;
