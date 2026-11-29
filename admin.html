@@ -300,6 +300,39 @@ function renderOrders() {
 
     controls.append(statusWrap,paymentWrap,save);
     card.append(title,details,address,items,controls);
+
+    // Abgeschlossene Bestellungen können direkt aus der Liste entfernt werden.
+    if (order.status === "Zugestellt") {
+      const deleteActions = document.createElement("div");
+      deleteActions.className = "actions";
+
+      const deleteOrderButton = document.createElement("button");
+      deleteOrderButton.className = "danger";
+      deleteOrderButton.textContent = "Bestellung löschen";
+      deleteOrderButton.addEventListener("click", async () => {
+        const number = order.orderNumber || order.id;
+        if (!confirm('Die zugestellte Bestellung "' + number + '" wirklich dauerhaft löschen? Der Tracking-Link funktioniert danach nicht mehr.')) return;
+
+        deleteOrderButton.disabled = true;
+        setMessage("ordersStatus","Bestellung wird gelöscht …");
+        try {
+          const batch = writeBatch(db);
+          batch.delete(doc(db,"orders",order.id));
+          if (order.trackingId) {
+            batch.delete(doc(db,"orderTracking",order.trackingId));
+          }
+          await batch.commit();
+          setMessage("ordersStatus","Bestellung " + number + " wurde gelöscht.");
+        } catch(error) {
+          setMessage("ordersStatus","Löschen fehlgeschlagen: " + error.message,true);
+          deleteOrderButton.disabled = false;
+        }
+      });
+
+      deleteActions.append(deleteOrderButton);
+      card.append(deleteActions);
+    }
+
     root.append(card);
   });
 }
