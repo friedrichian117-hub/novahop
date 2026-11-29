@@ -274,7 +274,7 @@ footer{
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { getFirestore, collection, doc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAPAvSLTyHyZM7_Yo3vXpR-Q8mieZnFl4E",
@@ -575,11 +575,36 @@ if(cart.length === 0){
     };
 
     try {
-      const saved = await addDoc(collection(db, "orders"), order);
-      order.firestoreId = saved.id;
+      // Zufällige Tracking-ID: Sie enthält keine Kundendaten und dient als privater Tracking-Link.
+      const orderRef = doc(collection(db, "orders"));
+      const trackingRef = doc(collection(db, "orderTracking"));
+      order.trackingId = trackingRef.id;
+      const batch = writeBatch(db);
+      batch.set(orderRef, order);
+      batch.set(trackingRef, {
+        orderNumber,
+        date: order.date,
+        subtotal,
+        shipping,
+        total,
+        items: order.items.map(item => ({
+          name: item.name,
+          quantity: item.quantity,
+          size: item.size,
+          price: item.price,
+          image: item.image
+        })),
+        status: "Neu",
+        createdAt: serverTimestamp()
+      });
+      await batch.commit();
+      order.firestoreId = orderRef.id;
       const orders = JSON.parse(localStorage.getItem("orders")) || [];
       orders.unshift({...order, createdAt: new Date().toISOString()});
       localStorage.setItem("orders", JSON.stringify(orders));
+      const trackingIds = JSON.parse(localStorage.getItem("novaShopTrackingIds") || "[]");
+      if (!trackingIds.includes(trackingRef.id)) trackingIds.unshift(trackingRef.id);
+      localStorage.setItem("novaShopTrackingIds", JSON.stringify(trackingIds));
     } catch (error) {
       alert("Die Bestellung konnte nicht gespeichert werden. Bitte versuche es erneut. (" + error.code + ")");
       orderButton.disabled = false;
