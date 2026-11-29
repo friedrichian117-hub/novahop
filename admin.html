@@ -284,6 +284,7 @@ function renderOrders() {
         if (order.trackingId) {
           batch.update(doc(db,"orderTracking",order.trackingId), {
             status: statusSelect.value,
+            paymentStatus: paymentSelect.value,
             updatedAt: serverTimestamp()
           });
         }
