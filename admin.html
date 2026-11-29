@@ -5,102 +5,153 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NovaShop – Admin</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f5f7;color:#151515}
-header{background:#101010;color:#fff;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
-.logo{font-size:23px;font-weight:900}header span{color:#aaa;font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f5f7;color:#151515}
+header{background:#101010;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:900}
+header span{color:#aaa;font-size:13px}
 main{max-width:1100px;margin:35px auto;padding:0 18px}
-.panel{background:#fff;border:1px solid #e8e8e8;border-radius:16px;padding:24px;margin-bottom:22px;box-shadow:0 8px 25px #00000008}
-h1{margin:0 0 8px;font-size:30px}h2{margin:0 0 18px;font-size:21px}
+.panel{background:white;border:1px solid #e8e8e8;border-radius:16px;padding:24px;margin-bottom:22px;box-shadow:0 8px 25px #00000008}
+h1{margin:0 0 8px;font-size:30px}
+h2{margin:0 0 18px;font-size:21px}
 .muted{color:#777;font-size:14px;line-height:1.5}
-input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;font:inherit;background:#fff}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:9px;font:inherit;background:white}
 textarea{min-height:90px;resize:vertical}
 label{display:block;font-size:13px;font-weight:bold;margin:13px 0 6px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 15px}
 button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;cursor:pointer}
-.primary{background:#111;color:#fff}.secondary{background:#eee;color:#111}.danger{background:#fff0f0;color:#b00020}
+button:disabled{opacity:.5;cursor:wait}
+.primary{background:#111;color:white}
+.secondary{background:#eee;color:#111}
+.danger{background:#fff0f0;color:#b00020}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 #loginBox{max-width:480px;margin:70px auto}
-#status{margin-top:12px;font-size:14px;line-height:1.5}
+#status,#ordersStatus{margin-top:12px;font-size:14px;line-height:1.5}
 .product{display:flex;gap:15px;align-items:center;padding:14px 0;border-top:1px solid #eee}
 .product img{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#eee}
-.product-info{flex:1;min-width:0}.product-info strong{display:block;margin-bottom:5px}.product-info small{color:#777}
+.product-info{flex:1;min-width:0}
+.product-info strong{display:block;margin-bottom:5px}
+.product-info small{color:#777}
 .product-actions{display:flex;gap:7px}
+.order-card{background:#fff;border:1px solid #e8e8e8;border-radius:13px;padding:18px;margin:14px 0}
+.order-card p{overflow-wrap:anywhere}
+.order-controls{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;margin-top:15px;align-items:end}
 .hidden{display:none!important}
-@media(max-width:650px){.grid{grid-template-columns:1fr}.product{align-items:flex-start;flex-wrap:wrap}.product-actions{width:100%;padding-left:91px}header{padding:16px 18px}main{margin:22px auto}.panel{padding:18px}}
+@media(max-width:650px){
+.grid,.order-controls{grid-template-columns:1fr}
+.product{align-items:flex-start;flex-wrap:wrap}
+.product-actions{width:100%;padding-left:91px}
+header{padding:16px 18px}
+main{margin:22px auto}
+.panel{padding:18px}
+}
 </style>
 </head>
 <body>
-<header><div class="logo">NovaShop <span>ADMIN</span></div><button id="logoutBtn" class="secondary hidden">Abmelden</button></header>
+
+<header>
+  <div class="logo">NovaShop <span>ADMIN</span></div>
+  <button id="logoutBtn" class="secondary hidden">Abmelden</button>
+</header>
+
 <main>
+
 <section id="loginBox" class="panel">
-<h1>Admin Login</h1>
-<p class="muted">Melde dich mit einem freigeschalteten NovaShop-Administratorkonto an.</p>
-<form id="loginForm">
-<label for="email">E-Mail</label><input id="email" type="email" autocomplete="username" required>
-<label for="password">Passwort</label><input id="password" type="password" autocomplete="current-password" required>
-<div class="actions"><button class="primary" type="submit">Anmelden</button></div>
-</form>
-<div id="loginStatus" role="status"></div>
+  <h1>Admin Login</h1>
+  <p class="muted">Melde dich mit einem freigeschalteten NovaShop-Administratorkonto an.</p>
+  <form id="loginForm">
+    <label for="email">E-Mail</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Passwort</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div class="actions">
+      <button class="primary" type="submit">Anmelden</button>
+    </div>
+  </form>
+  <div id="loginStatus" role="status"></div>
 </section>
 
 <section id="adminApp" class="hidden">
-<div class="panel">
-<h1>NovaShop Dashboard</h1>
-<p class="muted">Bestellungen und Produkte zentral verwalten.</p>
-<div class="grid" style="margin-top:18px;gap:12px">
-<div class="panel" style="margin:0;background:#f7f7f7"><strong>Bestellungen</strong><h2 id="ordersCount">0</h2></div>
-<div class="panel" style="margin:0;background:#f7f7f7"><strong>Offene Bestellungen</strong><h2 id="openOrdersCount">0</h2></div>
-<div class="panel" style="margin:0;background:#f7f7f7"><strong>Artikel</strong><h2 id="dashboardProductsCount">0</h2></div>
-<div class="panel" style="margin:0;background:#f7f7f7"><strong>Bestellwert gesamt</strong><h2 id="ordersRevenue">0,00 €</h2></div>
-</div>
-</div>
 
-<div class="panel">
-<h2>Bestellungen</h2>
-<p class="muted">Neue Bestellungen aus dem Checkout erscheinen hier. Status und Zahlungsstatus können angepasst werden.</p>
-<div id="ordersStatus" class="muted" role="status">Bestellungen werden geladen …</div>
-<div id="ordersList"></div>
-</div>
+  <div class="panel">
+    <h1>NovaShop Dashboard</h1>
+    <p class="muted">Bestellungen und Produkte zentral verwalten.</p>
+    <div class="grid" style="margin-top:18px;gap:12px">
+      <div class="panel" style="margin:0;background:#f7f7f7">
+        <strong>Bestellungen</strong><h2 id="ordersCount">0</h2>
+      </div>
+      <div class="panel" style="margin:0;background:#f7f7f7">
+        <strong>Offene Bestellungen</strong><h2 id="openOrdersCount">0</h2>
+      </div>
+      <div class="panel" style="margin:0;background:#f7f7f7">
+        <strong>Artikel</strong><h2 id="dashboardProductsCount">0</h2>
+      </div>
+      <div class="panel" style="margin:0;background:#f7f7f7">
+        <strong>Bestellwert gesamt</strong><h2 id="ordersRevenue">0,00 €</h2>
+      </div>
+    </div>
+  </div>
 
-<div class="panel">
-<h1>Produktverwaltung</h1>
-<p class="muted">Hier kannst du Produkte in der NovaShop-Firestore-Datenbank anlegen, bearbeiten und löschen. Für Produktbilder bitte eine öffentlich erreichbare Bild-URL eintragen.</p>
-<div id="adminStatus" class="muted" role="status"></div>
-</div>
+  <div class="panel">
+    <h2>Bestellungen</h2>
+    <p class="muted">Ändere hier den Bestellstatus. Der Tracking-Status des Kunden wird automatisch mit aktualisiert.</p>
+    <div id="ordersStatus" class="muted" role="status">Bestellungen werden geladen …</div>
+    <div id="ordersList"></div>
+  </div>
 
-<div class="panel">
-<h2 id="formTitle">Neues Produkt hinzufügen</h2>
-<form id="productForm">
-<input id="productId" type="hidden">
-<div class="grid">
-<div><label for="name">Produktname *</label><input id="name" required maxlength="100"></div>
-<div><label for="category">Kategorie *</label><select id="category"><option value="hoodies">Hoodies</option><option value="clothing">Kleidung</option><option value="electronics">Elektronik</option></select></div>
-<div><label for="price">Preis in Euro *</label><input id="price" type="number" min="0" step="0.01" required></div>
-<div><label for="oldPrice">Alter Preis (optional)</label><input id="oldPrice" type="number" min="0" step="0.01"></div>
-<div><label for="badge">Badge</label><input id="badge" maxlength="30" placeholder="z. B. Bestseller, Neu, SALE"></div>
-<div><label for="image">Bild-URL</label><input id="image" type="url" placeholder="https://..."></div>
-<div><label for="rating">Bewertung (optional)</label><input id="rating" type="number" min="0" max="5" step="0.1" value="5"></div>
-<div><label for="reviews">Anzahl Bewertungen</label><input id="reviews" type="number" min="0" step="1" value="0"></div>
-</div>
-<label for="description">Beschreibung (optional)</label><textarea id="description" maxlength="1500"></textarea>
-<div class="actions">
-<button class="primary" type="submit" id="saveBtn">Produkt speichern</button>
-<button class="secondary" type="button" id="cancelBtn">Zurücksetzen</button>
-</div>
-</form>
-</div>
+  <div class="panel">
+    <h1>Produktverwaltung</h1>
+    <p class="muted">Produkte hinzufügen, bearbeiten und löschen.</p>
+    <div id="adminStatus" class="muted" role="status"></div>
+  </div>
 
-<div class="panel">
-<h2>Vorhandene Produkte</h2>
-<div id="productList" class="muted">Produkte werden geladen …</div>
-</div>
+  <div class="panel">
+    <h2 id="formTitle">Neues Produkt hinzufügen</h2>
+    <form id="productForm">
+      <input id="productId" type="hidden">
+      <div class="grid">
+        <div><label for="name">Produktname *</label><input id="name" required maxlength="100"></div>
+        <div>
+          <label for="category">Kategorie *</label>
+          <select id="category">
+            <option value="hoodies">Hoodies</option>
+            <option value="clothing">Kleidung</option>
+            <option value="electronics">Elektronik</option>
+          </select>
+        </div>
+        <div><label for="price">Preis in Euro *</label><input id="price" type="number" min="0" step="0.01" required></div>
+        <div><label for="oldPrice">Alter Preis (optional)</label><input id="oldPrice" type="number" min="0" step="0.01"></div>
+        <div><label for="badge">Badge</label><input id="badge" maxlength="30" placeholder="Bestseller, Neu, SALE"></div>
+        <div><label for="image">Bild-URL</label><input id="image" type="url" placeholder="https://..."></div>
+        <div><label for="rating">Bewertung</label><input id="rating" type="number" min="0" max="5" step="0.1" value="5"></div>
+        <div><label for="reviews">Anzahl Bewertungen</label><input id="reviews" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <label for="description">Beschreibung</label>
+      <textarea id="description" maxlength="1500"></textarea>
+      <div class="actions">
+        <button class="primary" type="submit" id="saveBtn">Produkt speichern</button>
+        <button class="secondary" type="button" id="cancelBtn">Zurücksetzen</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>Vorhandene Produkte</h2>
+    <div id="productList" class="muted">Produkte werden geladen …</div>
+  </div>
+
 </section>
 </main>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import {
+  getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, updateDoc, deleteDoc,
+  doc, onSnapshot, serverTimestamp, writeBatch
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAPAvSLTyHyZM7_Yo3vXpR-Q8mieZnFl4E",
@@ -112,7 +163,6 @@ const firebaseConfig = {
   measurementId: "G-4T1WYQD9NK"
 };
 
-// Nur diese beiden Firebase-Konten dürfen das Admin-Panel verwenden.
 const ADMIN_UIDS = [
   "KgMi7JqX0cNWCG2o3QTnLib6ZDV2",
   "dRmsQ3dz8XP1oVVduVOs1Sq0qg62"
@@ -122,49 +172,73 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
-let stopProductsListener = null;
-let stopOrdersListener = null;
+
 let productsCache = [];
 let ordersCache = [];
+let stopProductsListener = null;
+let stopOrdersListener = null;
 
 function money(value) {
   return Number(value || 0).toFixed(2).replace(".", ",") + " €";
 }
+
+function setMessage(element, message, error=false) {
+  $(element).textContent = message;
+  $(element).style.color = error ? "#b00020" : "#47734a";
+}
+
 function renderOrders() {
   const root = $("ordersList");
   root.replaceChildren();
+
   $("ordersCount").textContent = ordersCache.length;
-  $("openOrdersCount").textContent = ordersCache.filter(o => !["Versandt","Zugestellt","Storniert"].includes(o.status)).length;
+  $("openOrdersCount").textContent =
+    ordersCache.filter(o => !["Versandt","Zugestellt","Storniert"].includes(o.status)).length;
   $("dashboardProductsCount").textContent = productsCache.length;
-  $("ordersRevenue").textContent = money(ordersCache.reduce((sum,o) => sum + Number(o.total || 0), 0));
+  $("ordersRevenue").textContent =
+    money(ordersCache.reduce((sum,o) => sum + Number(o.total || 0), 0));
+
   if (!ordersCache.length) {
     root.textContent = "Noch keine Bestellungen vorhanden.";
     return;
   }
+
   [...ordersCache].sort((a,b) => {
     const at = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
     const bt = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
     return bt - at;
   }).forEach(order => {
     const card = document.createElement("div");
-    card.className = "panel";
-    card.style.margin = "14px 0 0";
+    card.className = "order-card";
+
     const title = document.createElement("strong");
-    title.textContent = (order.orderNumber || order.id) + " · " + (order.customer?.firstName || "") + " " + (order.customer?.lastName || "");
+    title.textContent = (order.orderNumber || order.orderId || order.id) +
+      " · " + (order.customer?.firstName || "") + " " +
+      (order.customer?.lastName || "");
+
     const details = document.createElement("p");
     details.className = "muted";
-    details.style.margin = "8px 0";
-    details.textContent = (order.customer?.email || "Keine E-Mail") + " · " + (order.items || []).length + " Position(en) · " + money(order.total);
+    details.textContent = (order.customer?.email || "Keine E-Mail") +
+      " · " + (order.items || []).length + " Position(en) · " + money(order.total);
+
     const address = document.createElement("p");
     address.className = "muted";
     const c = order.customer || {};
-    address.textContent = [c.street, c.zip, c.city, c.country].filter(Boolean).join(", ");
+    address.textContent = [c.street,c.zip,c.city,c.country].filter(Boolean).join(", ");
+
     const items = document.createElement("p");
     items.className = "muted";
-    items.style.margin = "8px 0";
-    items.textContent = (order.items || []).map(x => (x.name || "Artikel") + " × " + Number(x.quantity || 1) + (x.size ? " (Größe " + x.size + ")" : "")).join(" · ");
+    items.textContent = (order.items || []).map(x =>
+      (x.name || "Artikel") + " × " + Number(x.quantity || 1) +
+      (x.size ? " (Größe " + x.size + ")" : "")
+    ).join(" · ");
+
     const controls = document.createElement("div");
-    controls.className = "grid";
+    controls.className = "order-controls";
+
+    const statusWrap = document.createElement("div");
+    const statusLabel = document.createElement("label");
+    statusLabel.textContent = "Bestellstatus";
     const statusSelect = document.createElement("select");
     ["Neu","In Bearbeitung","Versandt","Zugestellt","Storniert"].forEach(value => {
       const option = document.createElement("option");
@@ -173,121 +247,115 @@ function renderOrders() {
       statusSelect.append(option);
     });
     statusSelect.value = order.status || "Neu";
+    statusWrap.append(statusLabel,statusSelect);
+
+    const paymentWrap = document.createElement("div");
+    const paymentLabel = document.createElement("label");
+    paymentLabel.textContent = "Zahlungsstatus";
     const paymentSelect = document.createElement("select");
     ["Offen","Bezahlt","Erstattet"].forEach(value => {
       const option = document.createElement("option");
       option.value = value;
-      option.textContent = "Zahlung: " + value;
+      option.textContent = value;
       paymentSelect.append(option);
     });
     paymentSelect.value = order.paymentStatus || "Offen";
+    paymentWrap.append(paymentLabel,paymentSelect);
+
     const save = document.createElement("button");
     save.className = "primary";
     save.textContent = "Status speichern";
+
     save.addEventListener("click", async () => {
       save.disabled = true;
+      setMessage("ordersStatus","Status wird gespeichert …");
+
       try {
         const batch = writeBatch(db);
-        batch.update(doc(db, "orders", order.id), {
+
+        // Wichtig: order.id ist hier IMMER die echte Firestore-Dokument-ID.
+        batch.update(doc(db,"orders",order.id), {
           status: statusSelect.value,
           paymentStatus: paymentSelect.value,
           updatedAt: serverTimestamp()
         });
-        // Den öffentlichen, datensparsamen Tracking-Datensatz synchron halten.
+
+        // Tracking nur aktualisieren, wenn ein Tracking-Dokument existiert.
         if (order.trackingId) {
-          batch.update(doc(db, "orderTracking", order.trackingId), {
+          batch.update(doc(db,"orderTracking",order.trackingId), {
             status: statusSelect.value,
             updatedAt: serverTimestamp()
           });
         }
+
         await batch.commit();
-        $("ordersStatus").textContent = "Bestellung " + (order.orderNumber || order.id) + " aktualisiert.";
-      } catch (error) {
-        $("ordersStatus").textContent = "Änderung fehlgeschlagen: " + error.message;
-      } finally { save.disabled = false; }
+        setMessage("ordersStatus","Bestellung erfolgreich aktualisiert.");
+      } catch(error) {
+        setMessage("ordersStatus","Fehler: " + error.message,true);
+      } finally {
+        save.disabled = false;
+      }
     });
-    controls.append(statusSelect, paymentSelect, save);
-    card.append(title, details, address, items, controls);
+
+    controls.append(statusWrap,paymentWrap,save);
+    card.append(title,details,address,items,controls);
     root.append(card);
   });
 }
 
-function status(message, isError=false) {
-  $("adminStatus").textContent = message;
-  $("adminStatus").style.color = isError ? "#b00020" : "#47734a";
-}
-function loginMessage(message, isError=false) {
-  $("loginStatus").textContent = message;
-  $("loginStatus").style.color = isError ? "#b00020" : "#47734a";
-}
-function showAdmin(user) {
-  $("loginBox").classList.add("hidden");
-  $("adminApp").classList.remove("hidden");
-  $("logoutBtn").classList.remove("hidden");
-  status("Angemeldet als " + user.email);
-  if (stopProductsListener) stopProductsListener();
-  stopProductsListener = onSnapshot(collection(db, "products"), snapshot => {
-    productsCache = snapshot.docs.map(d => ({ id:d.id, ...d.data() }));
-    renderProducts();
-    renderOrders();
-    status(productsCache.length + " Produkte geladen.");
-  }, error => status("Fehler beim Laden: " + error.message, true));
-  if (stopOrdersListener) stopOrdersListener();
-  stopOrdersListener = onSnapshot(collection(db, "orders"), snapshot => {
-    ordersCache = snapshot.docs.map(d => ({ ...d.data(), orderNumber: d.data().orderNumber || d.data().id, id: d.id }));
-    renderOrders();
-    $("ordersStatus").textContent = ordersCache.length + " Bestellungen geladen.";
-  }, error => {
-    $("ordersStatus").textContent = "Bestellungen konnten nicht geladen werden: " + error.message + " (Firestore-Regeln prüfen)";
-  });
-}
 function renderProducts() {
   const root = $("productList");
   root.replaceChildren();
+
   if (!productsCache.length) {
     root.textContent = "Noch keine Produkte vorhanden.";
     return;
   }
+
   productsCache.forEach(p => {
     const row = document.createElement("div");
     row.className = "product";
+
     const img = document.createElement("img");
     img.alt = "";
     img.src = typeof p.image === "string" ? p.image : "";
-    img.onerror = () => { img.removeAttribute("src"); };
+    img.onerror = () => img.removeAttribute("src");
+
     const info = document.createElement("div");
     info.className = "product-info";
+
     const name = document.createElement("strong");
     name.textContent = p.name || "Unbenanntes Produkt";
+
     const detail = document.createElement("small");
-    detail.textContent = (p.category || "ohne Kategorie") + " · " + (Number(p.price || 0).toFixed(2).replace(".", ",")) + " €";
-    info.append(name, detail);
+    detail.textContent = (p.category || "ohne Kategorie") +
+      " · " + Number(p.price || 0).toFixed(2).replace(".", ",") + " €";
+
+    info.append(name,detail);
+
     const actions = document.createElement("div");
     actions.className = "product-actions";
+
     const edit = document.createElement("button");
     edit.className = "secondary";
     edit.textContent = "Bearbeiten";
     edit.addEventListener("click", () => editProduct(p.id));
+
     const remove = document.createElement("button");
     remove.className = "danger";
     remove.textContent = "Löschen";
-    remove.addEventListener("click", () => removeProduct(p.id, p.name || "dieses Produkt"));
-    actions.append(edit, remove);
-    row.append(img, info, actions);
+    remove.addEventListener("click", () => removeProduct(p.id,p.name || "dieses Produkt"));
+
+    actions.append(edit,remove);
+    row.append(img,info,actions);
     root.append(row);
   });
 }
-function resetForm() {
-  $("productForm").reset();
-  $("productId").value = "";
-  $("rating").value = "5";
-  $("reviews").value = "0";
-  $("formTitle").textContent = "Neues Produkt hinzufügen";
-  $("saveBtn").textContent = "Produkt speichern";
-}
+
 function editProduct(id) {
   const p = productsCache.find(x => x.id === id);
   if (!p) return;
+
   $("productId").value = id;
   $("name").value = p.name || "";
   $("category").value = p.category || "hoodies";
@@ -300,43 +368,89 @@ function editProduct(id) {
   $("description").value = p.description || "";
   $("formTitle").textContent = "Produkt bearbeiten";
   $("saveBtn").textContent = "Änderungen speichern";
-  window.scrollTo({top:0, behavior:"smooth"});
+  window.scrollTo({top:0,behavior:"smooth"});
 }
-async function removeProduct(id, name) {
+
+function resetForm() {
+  $("productForm").reset();
+  $("productId").value = "";
+  $("rating").value = "5";
+  $("reviews").value = "0";
+  $("formTitle").textContent = "Neues Produkt hinzufügen";
+  $("saveBtn").textContent = "Produkt speichern";
+}
+
+async function removeProduct(id,name) {
   if (!confirm('Soll "' + name + '" wirklich gelöscht werden?')) return;
   try {
-    await deleteDoc(doc(db, "products", id));
-    status("Produkt gelöscht.");
-  } catch (error) {
-    status("Löschen fehlgeschlagen: " + error.message, true);
+    await deleteDoc(doc(db,"products",id));
+    setMessage("adminStatus","Produkt gelöscht.");
+  } catch(error) {
+    setMessage("adminStatus","Löschen fehlgeschlagen: " + error.message,true);
   }
+}
+
+function startAdmin(user) {
+  $("loginBox").classList.add("hidden");
+  $("adminApp").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  setMessage("adminStatus","Angemeldet als " + user.email);
+
+  if (stopProductsListener) stopProductsListener();
+  if (stopOrdersListener) stopOrdersListener();
+
+  stopProductsListener = onSnapshot(collection(db,"products"), snapshot => {
+    productsCache = snapshot.docs.map(d => ({id:d.id,...d.data()}));
+    renderProducts();
+    renderOrders();
+    setMessage("adminStatus",productsCache.length + " Produkte geladen.");
+  }, error => setMessage("adminStatus",error.message,true));
+
+  stopOrdersListener = onSnapshot(collection(db,"orders"), snapshot => {
+    // Firestore-ID wird ausdrücklich zuletzt gesetzt, damit order.data().id
+    // niemals die echte Dokument-ID überschreibt.
+    ordersCache = snapshot.docs.map(d => ({
+      ...d.data(),
+      orderNumber: d.data().orderNumber || d.data().id || d.id,
+      id: d.id
+    }));
+    renderOrders();
+    $("ordersStatus").textContent = ordersCache.length + " Bestellungen geladen.";
+  }, error => {
+    setMessage("ordersStatus","Bestellungen konnten nicht geladen werden: " + error.message,true);
+  });
 }
 
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
-  loginMessage("Anmeldung läuft …");
+  setMessage("loginStatus","Anmeldung läuft …");
+
   try {
-    const credential = await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+    const credential = await signInWithEmailAndPassword(
+      auth,$("email").value.trim(),$("password").value
+    );
+
     if (!ADMIN_UIDS.includes(credential.user.uid)) {
       await signOut(auth);
-      loginMessage("Dieses Konto ist nicht als Administrator freigeschaltet.", true);
-      return;
+      setMessage("loginStatus","Dieses Konto ist nicht freigeschaltet.",true);
     }
-    loginMessage("");
-  } catch (error) {
-    loginMessage("Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort. (" + error.code + ")", true);
+  } catch(error) {
+    setMessage("loginStatus","Anmeldung fehlgeschlagen: " + error.code,true);
   }
 });
 
 $("productForm").addEventListener("submit", async event => {
   event.preventDefault();
+
   const user = auth.currentUser;
   if (!user || !ADMIN_UIDS.includes(user.uid)) {
-    status("Bitte zuerst mit einem freigeschalteten Admin-Konto anmelden.", true);
+    setMessage("adminStatus","Bitte zuerst als Administrator anmelden.",true);
     return;
   }
+
   const price = Number($("price").value);
   const oldPriceRaw = $("oldPrice").value;
+
   const data = {
     name: $("name").value.trim(),
     category: $("category").value,
@@ -350,55 +464,60 @@ $("productForm").addEventListener("submit", async event => {
     description: $("description").value.trim(),
     updatedAt: serverTimestamp()
   };
+
   if (!data.name || !Number.isFinite(price) || price < 0 ||
       (data.oldPrice !== null && (!Number.isFinite(data.oldPrice) || data.oldPrice < 0))) {
-    status("Bitte prüfe Produktname und Preise.", true);
+    setMessage("adminStatus","Bitte prüfe Produktname und Preise.",true);
     return;
   }
+
   $("saveBtn").disabled = true;
+
   try {
     const id = $("productId").value;
     if (id) {
-      await updateDoc(doc(db, "products", id), data);
-      status("Produkt wurde aktualisiert.");
+      await updateDoc(doc(db,"products",id),data);
+      setMessage("adminStatus","Produkt wurde aktualisiert.");
     } else {
       data.createdAt = serverTimestamp();
-      await addDoc(collection(db, "products"), data);
-      status("Produkt wurde hinzugefügt.");
+      await addDoc(collection(db,"products"),data);
+      setMessage("adminStatus","Produkt wurde hinzugefügt.");
     }
     resetForm();
-  } catch (error) {
-    status("Speichern fehlgeschlagen: " + error.message, true);
+  } catch(error) {
+    setMessage("adminStatus","Speichern fehlgeschlagen: " + error.message,true);
   } finally {
     $("saveBtn").disabled = false;
   }
 });
-$("cancelBtn").addEventListener("click", resetForm);
-$("logoutBtn").addEventListener("click", async () => {
+
+$("cancelBtn").addEventListener("click",resetForm);
+
+$("logoutBtn").addEventListener("click",async () => {
   if (stopProductsListener) stopProductsListener();
+  if (stopOrdersListener) stopOrdersListener();
   await signOut(auth);
 });
-onAuthStateChanged(auth, user => {
+
+onAuthStateChanged(auth,user => {
   if (!user) {
     $("loginBox").classList.remove("hidden");
     $("adminApp").classList.add("hidden");
     $("logoutBtn").classList.add("hidden");
-    if (stopProductsListener) {
-      stopProductsListener();
-      stopProductsListener = null;
-    }
-    if (stopOrdersListener) {
-      stopOrdersListener();
-      stopOrdersListener = null;
-    }
+    if (stopProductsListener) stopProductsListener();
+    if (stopOrdersListener) stopOrdersListener();
+    stopProductsListener = null;
+    stopOrdersListener = null;
     return;
   }
+
   if (!ADMIN_UIDS.includes(user.uid)) {
     signOut(auth);
-    loginMessage("Dieses Konto ist nicht als Administrator freigeschaltet.", true);
+    setMessage("loginStatus","Dieses Konto ist nicht freigeschaltet.",true);
     return;
   }
-  showAdmin(user);
+
+  startAdmin(user);
 });
 </script>
 </body>
