@@ -234,7 +234,7 @@ function showAdmin(user) {
   }, error => status("Fehler beim Laden: " + error.message, true));
   if (stopOrdersListener) stopOrdersListener();
   stopOrdersListener = onSnapshot(collection(db, "orders"), snapshot => {
-    ordersCache = snapshot.docs.map(d => ({ id:d.id, ...d.data() }));
+    ordersCache = snapshot.docs.map(d => ({ ...d.data(), orderNumber: d.data().orderNumber || d.data().id, id: d.id }));
     renderOrders();
     $("ordersStatus").textContent = ordersCache.length + " Bestellungen geladen.";
   }, error => {
