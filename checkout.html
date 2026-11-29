@@ -584,6 +584,8 @@ if(cart.length === 0){
           image: item.image
         })),
         status: "Neu",
+        payment: order.payment,
+        paymentStatus: "Offen",
         createdAt: serverTimestamp()
       });
       await batch.commit();
@@ -630,6 +632,7 @@ if(cart.length === 0){
           Gesamtbetrag:
           <strong>${money(total)}</strong>
         </p>
+        <p style="color:#92400e;font-weight:700">Zahlungsstatus: Offen · Vorkasse per Überweisung</p>
 
         <div style="max-width:560px;margin:25px auto;padding:20px;text-align:left;background:#f8fafc;border:1px solid #dbe2ea;border-radius:12px;line-height:1.8">
           <h3 style="margin-bottom:10px">🏦 Überweisung – Vorkasse</h3>
